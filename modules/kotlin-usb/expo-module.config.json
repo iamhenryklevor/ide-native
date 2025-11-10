@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android", "web"],
+  "apple": {
+    "modules": ["KotlinUsbModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.kotlinusb.KotlinUsbModule"]
+  }
+}
