@@ -13,6 +13,8 @@ export const connect = () => KotlinUsbModule.connect();
 export const disconnect = () => KotlinUsbModule.disconnect();
 export const sendData = (data: string) => KotlinUsbModule.sendData(data);
 export const listDevices = () => KotlinUsbModule.listDevices();
+export const requestPermission = (vendorId: number, productId: number) => 
+  KotlinUsbModule.requestPermission(vendorId, productId);
 export const addListener = (
   eventName: string,
   listener: (event: any) => void

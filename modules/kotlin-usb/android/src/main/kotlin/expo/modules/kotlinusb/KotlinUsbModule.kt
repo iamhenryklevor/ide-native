@@ -154,16 +154,61 @@ class KotlinUsbModule : Module() {
       }
       promise.resolve(deviceList)
     }
+
+    AsyncFunction("requestPermission") { vendorId: Int, productId: Int, promise: expo.modules.kotlin.Promise ->
+      val deviceList = usbManager.deviceList
+      val device = deviceList.values.find { 
+        it.vendorId == vendorId && it.productId == productId 
+      }
+      
+      if (device == null) {
+        promise.reject("DEVICE_NOT_FOUND", "Device with VID=0x${vendorId.toString(16)}, PID=0x${productId.toString(16)} not found", null)
+        return@AsyncFunction
+      }
+      
+      if (usbManager.hasPermission(device)) {
+        promise.resolve(true)
+        return@AsyncFunction
+      }
+      
+      val requested = requestPermission(device)
+      if (requested) {
+        // Permission will be granted/denied via BroadcastReceiver
+        // We resolve optimistically - the actual result comes via the event
+        promise.resolve(true)
+      } else {
+        promise.reject("PERMISSION_REQUEST_FAILED", "Could not request permission. Make sure the app is in the foreground.", null)
+      }
+    }
   }
   
   // --- Private Helper Functions for Connection Logic ---
 
   /** Public facing function called from JS */
   private fun connectPi(): Boolean {
+      // First, try to find a device (preferring the specific VID/PID, but fallback to any device)
       piDevice = findPiDevice()
+      
+      // If no specific device found, try to find any USB serial device
       if (piDevice == null) {
-          Log.w(TAG, "Raspberry Pi device not found.")
-          sendEvent("onDataReceived", mapOf("data" to "[System]: No USB device found. Please connect your device. Use listUsbDevices() to see available devices."))
+          val deviceList = usbManager.deviceList
+          if (deviceList.isEmpty()) {
+              Log.w(TAG, "No USB devices found.")
+              sendEvent("onDataReceived", mapOf("data" to "[System]: No USB device found. Please connect your device. Use listDevices() to see available devices."))
+              return false
+          }
+          
+          // Try the first available device
+          val firstDevice = deviceList.values.firstOrNull()
+          if (firstDevice != null) {
+              piDevice = firstDevice
+              Log.i(TAG, "Using first available device: VID=0x${firstDevice.vendorId.toString(16)}, PID=0x${firstDevice.productId.toString(16)}")
+          }
+      }
+      
+      if (piDevice == null) {
+          Log.w(TAG, "No USB device available.")
+          sendEvent("onDataReceived", mapOf("data" to "[System]: No USB device available. Please connect a device."))
           return false
       }
       
@@ -174,7 +219,11 @@ class KotlinUsbModule : Module() {
           sendEvent("onDataReceived", mapOf("data" to "[System]: Requesting USB permission... A dialog should appear. Please approve it."))
           
           // Request permission - this should show a system dialog
-          requestPermission(piDevice!!)
+          val permissionRequested = requestPermission(piDevice!!)
+          if (!permissionRequested) {
+              sendEvent("onDataReceived", mapOf("data" to "[System]: Error: Could not request permission. Make sure the app is in the foreground."))
+              return false
+          }
           
           // We return true optimistically, but the actual connection happens 
           // later in the BroadcastReceiver after user approval.
@@ -277,30 +326,52 @@ class KotlinUsbModule : Module() {
       return foundDevice
   }
 
-  private fun requestPermission(device: UsbDevice) {
+  private fun requestPermission(device: UsbDevice): Boolean {
       try {
-          // Ensure we're on the main thread for permission requests
+          // Get the current activity - this is required for showing the permission dialog
           val activity = appContext.currentActivity
           if (activity == null) {
               Log.e(TAG, "No current activity available for permission request")
               sendEvent("onDataReceived", mapOf("data" to "[System]: Error: App must be in foreground to request USB permission."))
-              return
+              return false
           }
 
+          // Create the intent for the permission broadcast
           val intent = Intent(ACTION_USB_PERMISSION)
           intent.setPackage(context.packageName)
+          
+          // Create PendingIntent with proper flags
+          // FLAG_IMMUTABLE is required for Android 12+ (API 31+)
+          // FLAG_UPDATE_CURRENT ensures we get the latest intent
+          val flags = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+              PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+          } else {
+              PendingIntent.FLAG_UPDATE_CURRENT
+          }
+          
           val pendingIntent = PendingIntent.getBroadcast(
-              context, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+              context, 0, intent, flags
           )
           
-          Log.d(TAG, "Requesting permission for device: VID=${device.vendorId.toString(16)}, PID=${device.productId.toString(16)}")
+          Log.d(TAG, "Requesting permission for device: VID=0x${device.vendorId.toString(16)}, PID=0x${device.productId.toString(16)}, Name=${device.deviceName}")
+          
+          // Request permission on the main/UI thread
+          // According to Android docs, this will show a system dialog automatically
           activity.runOnUiThread {
-              usbManager.requestPermission(device, pendingIntent)
-              Log.d(TAG, "USB permission request sent successfully")
+              try {
+                  usbManager.requestPermission(device, pendingIntent)
+                  Log.d(TAG, "USB permission request sent successfully - dialog should appear")
+              } catch (e: Exception) {
+                  Log.e(TAG, "Exception while requesting permission: ${e.message}", e)
+                  sendEvent("onDataReceived", mapOf("data" to "[System]: Error requesting permission: ${e.message}"))
+              }
           }
+          
+          return true
       } catch (e: Exception) {
           Log.e(TAG, "Error requesting USB permission: ${e.message}", e)
           sendEvent("onDataReceived", mapOf("data" to "[System]: Error requesting permission: ${e.message}"))
+          return false
       }
   }
   

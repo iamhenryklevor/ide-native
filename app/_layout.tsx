@@ -12,10 +12,14 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <Stack>
-        {/* This single line loads your main "index" screen 
-          and hides the navigation header.
-        */}
         <Stack.Screen name="index" options={{ headerShown: false }} />
+        <Stack.Screen 
+          name="modal" 
+          options={{ 
+            presentation: 'modal',
+            headerShown: false 
+          }} 
+        />
       </Stack>
       <StatusBar style="auto" />
     </ThemeProvider>

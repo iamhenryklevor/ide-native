@@ -80,43 +80,41 @@ export default function Index() {
   // --- Native Event Listeners ---
 
   useEffect(() => {
-    // Listener for connection status changes
-    const connectionListener = KotlinUsb.addListener(
-      'onConnectionStatusChange',
-      (event: ConnectionStatusEvent) => {
-        setConnectionStatus(event.status);
-
-        // Log messages based on status
-        if (event.status === 'connected') {
-          logToConsole(`Connected to device: ${event.deviceId}`, 'log');
-        } else if (event.status === 'connection_failed') {
-          logToConsole(`Connection failed: ${event.message}`, 'error');
-        } else if (event.status === 'disconnected') {
-          logToConsole('Device disconnected.', 'log');
-        } else if (event.status === 'permission_denied') {
-          logToConsole(
-            'USB permission denied by user. Please reconnect.',
-            'error',
-          );
-        } else if (event.status === 'no_devices') {
-          logToConsole('No USB devices found.', 'error');
-        } else if (event.status === 'not_serial') {
-          logToConsole('No compatible serial devices found.', 'error');
-        }
-      },
-    );
-
-    // Listener for incoming data
+    // Listener for incoming data (includes system messages and connection status)
     const dataListener = KotlinUsb.addListener(
       'onDataReceived',
       (event: DataReceivedEvent) => {
-        logToConsole(`Received: ${event.data}`, 'data_in');
+        const data = event.data;
+        logToConsole(`Received: ${data}`, 'data_in');
+
+        // Parse system messages to update connection status
+        if (data.includes('[System]: Connection successful')) {
+          setConnectionStatus('connected');
+        } else if (data.includes('[System]: Connection failed') || 
+                   data.includes('Error:') ||
+                   data.includes('Cannot send data')) {
+          setConnectionStatus('connection_failed');
+        } else if (data.includes('--- Device Disconnected ---')) {
+          setConnectionStatus('disconnected');
+        } else if (data.includes('Permission denied')) {
+          setConnectionStatus('permission_denied');
+        } else if (data.includes('No USB device found')) {
+          setConnectionStatus('no_devices');
+        } else if (data.includes('Requesting USB permission')) {
+          setConnectionStatus('requesting_permission');
+        } else if (data.includes('Permission granted')) {
+          // After permission is granted, automatically try to connect
+          setConnectionStatus('connecting');
+          KotlinUsb.connect().catch((e: any) => {
+            logToConsole(`Auto-connect after permission failed: ${e.message}`, 'error');
+            setConnectionStatus('connection_failed');
+          });
+        }
       },
     );
 
     // Cleanup listeners on component unmount
     return () => {
-      KotlinUsb.removeListener('onConnectionStatusChange', connectionListener);
       KotlinUsb.removeListener('onDataReceived', dataListener);
     };
   }, []);
@@ -134,8 +132,28 @@ export default function Index() {
       logToConsole('Connecting...');
       setConnectionStatus('connecting');
       try {
+        // First, check if we need to request permission
+        const devices = await KotlinUsb.listDevices();
+        const deviceWithoutPermission = devices.find((d: DeviceInfo) => !d.hasPermission);
+        
+        if (deviceWithoutPermission) {
+          logToConsole(`Requesting permission for device: ${deviceWithoutPermission.deviceName || 'Unknown'}`, 'log');
+          try {
+            await KotlinUsb.requestPermission(deviceWithoutPermission.vendorId, deviceWithoutPermission.productId);
+            logToConsole('Permission dialog should appear. Please approve it.', 'log');
+            // The permission result will come via the event listener
+            // After permission is granted, we can connect
+            return;
+          } catch (e: any) {
+            logToConsole(`Permission request failed: ${e.message}`, 'error');
+            setConnectionStatus('disconnected');
+            return;
+          }
+        }
+        
+        // If we have permission or no devices, try to connect
         await KotlinUsb.connect();
-        // Status updates are handled by the 'onConnectionStatusChange' listener
+        // Status updates are handled by parsing system messages from 'onDataReceived'
         logToConsole('Connection requested.');
       } catch (e: any) {
         logToConsole(e.message, 'error');
