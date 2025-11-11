@@ -5,26 +5,54 @@
 
 import { Platform } from 'react-native';
 
-const tintColorLight = '#0a7ea4';
-const tintColorDark = '#fff';
-
+// Color variables from Next.js globals.css
+// These match the CSS custom properties: --background and --foreground
 export const Colors = {
   light: {
-    text: '#11181C',
-    background: '#fff',
-    tint: tintColorLight,
+    // From :root in globals.css
+    background: '#ffffff', // --background
+    foreground: '#171717', // --foreground
+    // Legacy colors (keeping for backward compatibility)
+    text: '#171717',
+    tint: '#0a7ea4',
     icon: '#687076',
     tabIconDefault: '#687076',
-    tabIconSelected: tintColorLight,
+    tabIconSelected: '#0a7ea4',
   },
   dark: {
-    text: '#ECEDEE',
-    background: '#151718',
-    tint: tintColorDark,
+    // From @media (prefers-color-scheme: dark) in globals.css
+    background: '#0a0a0a', // --background (dark)
+    foreground: '#ededed', // --foreground (dark)
+    // Legacy colors (keeping for backward compatibility)
+    text: '#ededed',
+    backgroundLegacy: '#151718',
+    tint: '#fff',
     icon: '#9BA1A6',
     tabIconDefault: '#9BA1A6',
-    tabIconSelected: tintColorDark,
+    tabIconSelected: '#fff',
   },
+};
+
+// Font families - matches Next.js Geist font setup
+// Use these constants throughout the app for consistent typography
+export const FontFamilies = {
+  // Geist Sans - primary font family
+  // Once fonts are loaded, these will be 'Geist-Regular', 'Geist-Medium', etc.
+  // For now, falls back to system fonts
+  geistSans: Platform.select({
+    ios: 'system-ui',
+    android: 'sans-serif',
+    default: 'sans-serif',
+    web: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+  }),
+  
+  // Geist Mono - monospace font family
+  geistMono: Platform.select({
+    ios: 'ui-monospace',
+    android: 'monospace',
+    default: 'monospace',
+    web: "SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
+  }),
 };
 
 export const Fonts = Platform.select({

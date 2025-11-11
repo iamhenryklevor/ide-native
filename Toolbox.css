@@ -1,0 +1,223 @@
+/* Toolbox Container
+.blocklyToolboxDiv {
+  background-color: white;
+  color: #333;
+  overflow-x: visible;
+  overflow-y: auto;
+  position: absolute;
+  font-family: "Helvetica Neue", "Segoe UI", Helvetica, sans-serif;
+  user-select: none;
+  z-index: 40;
+  border-radius: 0;
+  box-shadow: none;
+  border-right: 1px solid #e0e0e0;
+  width: 250px;
+
+}
+
+/* Toolbox tree styling */
+/* .blocklyTreeRoot {
+  padding: 0;
+}
+
+.blocklyTreeRoot:focus {
+  outline: none;
+} */
+
+/* Category rows - Clean, modern styling */
+/* .blocklyTreeRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 14px 18px;
+  border-bottom: 1px solid #f0f0f0;
+} */
+
+
+/* Hover effect on categories */
+/* .blocklyTreeRow:not(.blocklyTreeSelected):hover {
+  background-color: #f8f9fa;
+} */
+
+/* Selected category */
+/* .blocklyTreeSelected {
+  background-color: #e3f2fd !important;
+} */ 
+
+
+
+
+
+/* Custom icons for categories */
+/* .blocklyTreeIconCustom {
+  background: none !important;
+  font-weight: 900 !important;
+  font-size: 1.2rem !important;
+  margin: 0 12px 0 0 !important;
+  padding: 0 !important;
+  width: 20px !important;
+  height: 20px !important;
+  line-height: 20px !important;
+  min-height: 20px !important;
+  vertical-align: middle !important;
+  color: inherit !important;
+  display: inline-block !important;
+  position: relative !important;
+  text-align: center;
+} */
+
+/* Ensure FontAwesome is loaded and working */
+/* .blocklyTreeIconCustom::before {
+  font-family: 'Font Awesome\ 6 Free' !important;
+  font-weight: 900 !important;
+  display: inline-block !important;
+  position: absolute !important;
+  left: 50% !important;
+  top: 50% !important;
+  transform: translate(-50%, -50%) !important;
+} */
+
+
+
+/* Category labels */
+/* .blocklyTreeLabel {
+  cursor: default;
+  font-family: "Helvetica Neue", "Segoe UI", Helvetica, sans-serif;
+  font-size: 18px;
+  padding: 0;
+  vertical-align: middle;
+  font-weight: 500;
+  flex: 1;
+} */
+
+/* Remove default tree styling */
+/* .blocklyTreeIcon {
+  display: none !important;
+} */
+
+/* .blocklyTreeIconCustom {
+  display: inline-block !important;
+} */
+
+/* Flyout styling */
+/* .blocklyFlyout {
+  background-color: #f9f9f9;
+  border-radius: 8px;
+  box-shadow: 2px 2px 8px rgba(0,0,0,0.1);
+}
+
+.blocklyFlyoutBackground {
+  fill: #f9f9f9;
+  stroke: #ddd;
+  stroke-width: 1;
+  overflow: hidden !important;
+} */
+
+/* Responsive design */
+/* @media (max-width: 768px) {
+  .blocklyToolboxDiv {
+    width: 250px;
+  }
+
+  
+  .blocklyTreeRow {
+    min-height: 50px;
+     line-height: normal;
+  }
+   */
+  /* .blocklyTreeIconCustom {
+    font-size: 1rem;
+    width: 18px !important;
+    height: 18px !important;
+    line-height: 18px !important;
+    min-height: 18px;
+    margin-right: 10px !important;
+  } */
+  
+  /* .blocklyTreeLabel {
+    font-size: 13px;
+  }
+}  */
+
+
+
+/* Toolbox sidebar */
+.blocklyToolboxDiv {
+  width: 260px;
+  background-color: #ffffff;
+  border-right: 1px solid #e0e0e0;
+  overflow-y: auto;
+  font-family: "Segoe UI", "Helvetica Neue", sans-serif;
+  z-index: 40;
+}
+
+/* Root of toolbox tree (no bullet/outline) */
+.blocklyTreeRoot {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+/* Each category row */
+.blocklyTreeRow {
+  display: flex;
+  align-items: center;
+  padding: 14px 10px;
+  margin: 6px 10px;
+  border-radius: 6px;
+  box-sizing: border-box;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.2s ease;
+  gap: 10px;
+  min-height: 48px;
+}
+
+/* Selected state */
+.blocklyTreeRow.blocklyTreeSelected {
+  background-color: #ffffff !important;
+  border: 1px solid currentColor;
+}
+
+/* Category label text */
+.blocklyToolboxCategoryLabel,
+.blocklyTreeLabel {
+  font-size: 15px;
+  font-weight: 500;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Icon style */
+.blocklyLucideIcon {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  color: inherit;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+/* Responsive tweaks */
+@media (max-width: 768px) {
+  .blocklyToolboxDiv {
+    width: 220px;
+  }
+
+  .blocklyTreeRow {
+    padding: 12px 14px;
+    gap: 8px;
+  }
+
+  .blocklyToolboxCategoryLabel {
+    font-size: 14px;
+  }
+
+  .blocklyLucideIcon {
+    width: 18px;
+    height: 18px;
+  }
+}
